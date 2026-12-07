@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пиксель Клуб</title>
+<meta name="claude:search" content="Игровой фан-сайт «Пиксель Клуб» с аркадным автоматом, в котором можно сыграть в мини-игру: ловить звёзды и уворачиваться от метеоритов. Ниже личная полка игр в виде картриджей: добавить игру, поставить оценку и статус, искать и сортировать, а также статистика по жанрам. Яркий кобальтово-жёлтый стиль аркадного постера.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: весёлый игровой фан-клуб, громкий, но аккуратный
+   IDEA аркадный автомат в клубе и полка с картриджами у стены
+   PICTURE живой автомат с мини-игрой «Звездолов» на экране
+   COLOUR кобальт #2443ff, жёлтый #ffd23f, розовый #ff5fa2, ночь #16133a
+   TYPE Rubik Mono One для вывесок + Rubik для текста
+   LAYOUT ноутбук: заголовок и рекорды слева, автомат справа; телефон: заголовок, автомат, рекорды */
+:root{color-scheme:light dark;--cob:#2443ff;--sun:#ffd23f;--pink:#ff5fa2;--night:#16133a;--bg:light-dark(#ffffff,#100e26);--ink:light-dark(#16133a,#f1efff);--soft:light-dark(#eef0ff,#1d1a40);--line:light-dark(#d5d8f5,#2f2b5c);--muted:light-dark(#555377,#b5b2d8)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.mono{font-family:"Rubik Mono One",Rubik,sans-serif;font-weight:400;line-height:1.05;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,52px)}
+h2{font-size:clamp(26px,3.4vw,38px)}
+a{color:inherit}
+button,input,select{font:inherit;font-size:16px}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.btn{min-height:44px;padding:10px 20px;border-radius:12px;border:0;font-weight:700;background:var(--sun);color:var(--night);box-shadow:0 4px 0 #c99d00}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #c99d00}
+.btn.ghost{background:transparent;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
+
+/* шапка */
+.top{position:sticky;top:0;z-index:5;background:var(--cob);color:#fff}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;padding:12px max(5vw,16px)}
+.logo{font-family:"Rubik Mono One",sans-serif;font-size:18px;text-decoration:none;display:flex;align-items:center;gap:10px;margin-right:auto}
+.logo i{width:22px;height:22px;background:var(--sun);border-radius:4px;box-shadow:6px 6px 0 var(--pink)}
+.top nav{display:flex;flex-wrap:wrap;gap:4px 18px}
+.top nav a{text-decoration:none;padding:8px 0;font-weight:500}
+.top nav a:hover{color:var(--sun)}
+
+/* первый экран */
+.hero{background:var(--cob);color:#fff;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;inset:auto 0 0 0;height:70px;background:repeating-linear-gradient(90deg,var(--sun) 0 40px,var(--pink) 40px 80px);opacity:.9}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-areas:"text cab" "board cab";gap:24px clamp(24px,4vw,56px);align-items:center;padding-bottom:40px;position:relative;z-index:1}
+.lead{font-size:17px;max-width:34em;margin:18px 0 24px;color:#e4e7ff}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.text{grid-area:text;align-self:end}
+.board{grid-area:board;align-self:start;background:var(--night);border-radius:16px;padding:16px 18px;max-width:420px}
+.board h3{margin:0 0 8px;font-size:15px;color:var(--sun);font-weight:700}
+.board ol{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+.board li{display:grid;grid-template-columns:2em minmax(0,1fr) auto;gap:8px;font-variant-numeric:tabular-nums}
+.board li b{color:var(--pink)}
+.board small{display:block;margin-top:8px;color:#a9a6d6;font-size:13px}
+
+/* автомат */
+.cab{grid-area:cab;justify-self:center;width:min(100%,460px);background:linear-gradient(160deg,#ff6fae,#e83d86);border-radius:28px 28px 12px 12px;padding:16px 18px 20px;box-shadow:inset -10px 0 0 rgba(0,0,0,.15),0 24px 0 -8px rgba(0,0,0,.25)}
+.marq{background:var(--night);border-radius:14px;padding:10px;text-align:center;color:var(--sun);font-size:clamp(15px,2.4vw,20px);position:relative}
+.marq span{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--sun);margin:0 4px;vertical-align:middle;animation:blink 1s steps(2) infinite}
+.marq span:nth-child(even){animation-delay:.5s}
+@keyframes blink{50%{opacity:.25}}
+.scr{position:relative;margin-top:14px;aspect-ratio:4/3;border-radius:12px;overflow:hidden;border:10px solid #1c1940;background:#0b0a1f}
+.scr canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;top:8px;left:10px;right:10px;display:flex;justify-content:space-between;font-family:"Rubik Mono One",sans-serif;font-size:13px;color:#fff;pointer-events:none}
+.over{position:absolute;inset:auto 0 12% 0;display:flex;flex-direction:column;align-items:center;gap:6px;color:#fff;text-align:center;padding:0 12px}
+.over p{margin:0;font-size:14px;background:rgba(11,10,31,.75);padding:4px 10px;border-radius:8px}
+.over[hidden]{display:none}
+.pad{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;background:#1c1940;border-radius:12px;padding:12px 16px}
+.pad .arrows{display:flex;gap:10px}
+.key{width:56px;height:48px;border-radius:12px;border:0;background:var(--sun);color:var(--night);font-size:22px;font-weight:700;box-shadow:0 4px 0 #c99d00;touch-action:none;user-select:none}
+.key.round{width:52px;height:52px;border-radius:50%;background:#45e0c0;box-shadow:0 4px 0 #22a68b;font-size:14px}
+.key:active,.key.on{transform:translateY(3px);box-shadow:0 1px 0 #c99d00}
+
+/* полка */
+.shelf .head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:16px;margin-bottom:20px}
+.shelf .head p{margin:6px 0 0;color:var(--muted)}
+.tools{display:grid;grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.tools input,.tools select,.add input,.add select{width:100%;min-height:44px;padding:8px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.chip{min-height:40px;padding:6px 14px;border-radius:999px;border:2px solid var(--line);background:transparent;color:inherit}
+.chip[aria-pressed=true]{background:var(--night);border-color:var(--night);color:#fff}
+:root[data-theme=dark] .chip[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:var(--night)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .chip[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:var(--night)}}
+.list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.cart{display:grid;grid-template-columns:18px minmax(0,1fr);background:var(--soft);border-radius:10px 10px 6px 6px;overflow:hidden;border:2px solid var(--line)}
+.cart .spine{background:var(--c)}
+.cart .body{padding:12px 14px;display:grid;gap:10px}
+.cart h3{margin:0;font-size:18px;line-height:1.2;overflow-wrap:anywhere}
+.cart .meta{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:14px;color:var(--muted)}
+.cart .row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.rate{display:flex;align-items:center;gap:4px}
+.rate button,.del{width:36px;height:36px;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:inherit;font-weight:700}
+.rate output{min-width:3.2em;text-align:center;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cart select{min-height:36px;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:2px 6px}
+.del{width:auto;padding:0 10px;font-weight:500}
+.empty{padding:28px;border:2px dashed var(--line);border-radius:12px;text-align:center;color:var(--muted)}
+.add{margin-top:22px;display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr)) auto;gap:10px;align-items:end;background:var(--soft);padding:16px;border-radius:14px}
+.add label{display:grid;gap:4px;font-size:14px;font-weight:500}
+.note{font-size:13px;color:var(--muted);margin-top:10px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--night);color:#fff;padding:10px 12px 10px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;z-index:9;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.toast[hidden]{display:none}
+.toast button{min-height:36px;border:0;border-radius:8px;background:var(--sun);color:var(--night);font-weight:700;padding:0 12px}
+
+/* статистика */
+.stats{background:var(--night);color:#fff}
+.stats .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:clamp(24px,4vw,56px)}
+.nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}
+.num{background:#221e52;border-radius:12px;padding:14px}
+.num b{display:block;font-family:"Rubik Mono One",sans-serif;font-size:clamp(26px,3vw,34px);color:var(--sun)}
+.num span{font-size:14px;color:#c9c6ee}
+.bars{display:grid;gap:10px;margin-top:8px}
+.bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3em;gap:10px;align-items:center}
+.bar .tr{height:22px;background:#221e52;border-radius:6px;overflow:hidden}
+.bar .tr i{display:block;height:100%;background:var(--c);border-radius:6px}
+.bar em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;color:#c9c6ee}
+.stats h3{margin:0 0 12px;font-size:18px}
+
+/* клуб */
+.club .wrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:22px}
+.rule{background:var(--soft);border-radius:14px;padding:18px;border-top:6px solid var(--c)}
+.rule h3{margin:10px 0 6px;font-size:18px}
+.rule p{margin:0;color:var(--muted)}
+.rule svg{width:44px;height:44px}
+.foot{background:var(--cob);color:#fff}
+.foot .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;align-items:center}
+.foot p{margin:0;color:#dfe3ff;font-size:14px}
+
+@media(max-width:860px){.hero .wrap,.stats .wrap{grid-template-columns:minmax(0,1fr)}.hero .wrap{grid-template-areas:"text" "cab" "board"}.add{grid-template-columns:repeat(2,minmax(0,1fr))}.add label:first-child{grid-column:1/-1}.club .wrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.tools{grid-template-columns:repeat(2,minmax(0,1fr))}.tools input{grid-column:1/-1}.top nav{gap:4px 14px;font-size:15px}.bar{grid-template-columns:6.5em minmax(0,1fr) 2.6em}}
+@media(prefers-reduced-motion:reduce){.marq span{animation:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#arcade"><i></i>Пиксель Клуб</a>
+    <nav><a href="#arcade">Аркада</a><a href="#shelf">Полка</a><a href="#stats">Статистика</a><a href="#club">Клуб</a></nav>
+  </div>
+</header>
+
+<section class="hero band" id="arcade">
+  <div class="wrap">
+    <div class="text">
+      <h1>Здесь играют, спорят и ставят оценки</h1>
+      <p class="lead">Фан-клуб для тех, кто помнит, во что играл каждым вечером. Сыграй партию на автомате, собери свою полку игр и посмотри, какие жанры у тебя в фаворитах.</p>
+      <div class="cta">
+        <button class="btn" id="startTop" type="button">Играть в «Звездолов»</button>
+        <a class="btn ghost" href="#shelf" style="text-decoration:none;display:inline-flex;align-items:center">Открыть полку</a>
+      </div>
+    </div>
+    <div class="board">
+        <h3>Рекорды этого автомата</h3>
+        <ol id="scores"></ol>
+        <small>Рекорды хранятся только в твоём браузере.</small>
+    </div>
+
+    <div class="cab" aria-label="Аркадный автомат">
+      <div class="marq mono"><span></span><span></span> ЗВЕЗДОЛОВ <span></span><span></span></div>
+      <div class="scr">
+        <canvas id="cv" aria-label="Экран игры"></canvas>
+        <div class="hud"><span id="hScore">0</span><span id="hLives">♥♥♥</span></div>
+        <div class="over" id="over">
+          <p id="overMsg">Лови жёлтые звёзды, уворачивайся от камней</p>
+          <button class="btn" id="start" type="button">Старт</button>
+        </div>
+      </div>
+      <div class="pad">
+        <div class="arrows">
+          <button class="key" id="kl" type="button" aria-label="Влево">◀</button>
+          <button class="key" id="kr" type="button" aria-label="Вправо">▶</button>
+        </div>
+        <button class="key round" id="kp" type="button" aria-label="Пауза">II</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="shelf band" id="shelf">
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <h2>Моя полка</h2>
+        <p>Каждая игра как картридж: цвет корешка показывает жанр.</p>
+      </div>
+      <span id="count" class="mono" style="font-size:15px"></span>
+    </div>
+    <div class="tools">
+      <input id="q" type="search" placeholder="Найти игру" aria-label="Поиск">
+      <select id="genreF" aria-label="Жанр"></select>
+      <select id="sort" aria-label="Сортировка">
+        <option value="r">Сначала лучшие</option>
+        <option value="t">По названию</option>
+        <option value="n">Сначала новые</option>
+      </select>
+    </div>
+    <div class="chips" id="chips"></div>
+    <ul class="list" id="list"></ul>
+    <form class="add" id="add">
+      <label>Название<input id="aT" required maxlength="60" placeholder="Например, Celeste"></label>
+      <label>Жанр<select id="aG"></select></label>
+      <label>Статус<select id="aS"></select></label>
+      <label>Оценка<input id="aR" type="number" min="1" max="10" value="8"></label>
+      <button class="btn" type="submit">Добавить</button>
+    </form>
+    <p class="note">Игры на полке при первом открытии — примеры, их можно удалить. Всё сохраняется в этом браузере.</p>
+  </div>
+</section>
+
+<section class="stats band" id="stats">
+  <div class="wrap">
+    <div>
+      <h2>Что на полке</h2>
+      <div class="nums" id="nums"></div>
+    </div>
+    <div>
+      <h3>Игр по жанрам</h3>
+      <div class="bars" id="bars"></div>
+    </div>
+  </div>
+</section>
+
+<section class="club band" id="club">
+  <div class="wrap" style="display:block">
+    <h2>Правила клуба</h2>
+  </div>
+  <div class="wrap">
+    <div class="rule" style="--c:var(--cob)">
+      <svg viewBox="0 0 44 44"><rect x="4" y="12" width="36" height="22" rx="11" fill="var(--cob)"/><circle cx="14" cy="23" r="4" fill="#fff"/><circle cx="30" cy="20" r="3" fill="var(--sun)"/><circle cx="34" cy="26" r="3" fill="var(--pink)"/></svg>
+      <h3>Играй во что любишь</h3>
+      <p>Нет правильных и неправильных игр. Футбольный симулятор и пиксельный платформер стоят на одной полке.</p>
+    </div>
+    <div class="rule" style="--c:var(--sun)">
+      <svg viewBox="0 0 44 44"><path d="M22 4l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="var(--sun)" stroke="#c99d00" stroke-width="2"/></svg>
+      <h3>Оценивай честно</h3>
+      <p>Десять баллов значат «перепрошёл бы завтра». Пять — «нормально, но не моё».</p>
+    </div>
+    <div class="rule" style="--c:var(--pink)">
+      <svg viewBox="0 0 44 44"><rect x="6" y="8" width="32" height="24" rx="6" fill="var(--pink)"/><path d="M14 32l-2 8 10-8" fill="var(--pink)"/><rect x="12" y="16" width="20" height="3" rx="1.5" fill="#fff"/><rect x="12" y="22" width="13" height="3" rx="1.5" fill="#fff"/></svg>
+      <h3>Делись находками</h3>
+      <p>Нашёл недооценённую игру — добавь её на полку и покажи друзьям свою статистику.</p>
+    </div>
+  </div>
+</section>
+
+<footer class="foot band">
+  <div class="wrap">
+    <a class="logo" href="#arcade" style="margin:0"><i></i>Пиксель Клуб</a>
+    <p>Фан-сайт. Названия игр принадлежат их правообладателям.</p>
+    <a class="btn" href="#arcade" style="text-decoration:none">Ещё партию</a>
+  </div>
+</footer>
+
+<div class="toast" id="toast" hidden><span id="toastMsg"></span><button id="undo" type="button">Вернуть</button></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- полка ---------- */
+const GENRES={'Спорт':'#2443ff','Гонки':'#ff8a1f','Экшен':'#e8364f','РПГ':'#8a4dff','Платформер':'#ff5fa2','Песочница':'#2fb86b','Стратегия':'#1aa3c9','Инди':'#ffd23f'};
+const STATUS={play:'Играю',done:'Пройдено',want:'Хочу',drop:'Бросил'};
+const SAMPLE=[
+  {t:'EA SPORTS FC 26',g:'Спорт',s:'play',r:8},
+  {t:'Forza Horizon 5',g:'Гонки',s:'done',r:9},
+  {t:'Hollow Knight',g:'Платформер',s:'done',r:10},
+  {t:'Minecraft',g:'Песочница',s:'play',r:9},
+  {t:'The Witcher 3',g:'РПГ',s:'done',r:10},
+  {t:'Stardew Valley',g:'Инди',s:'want',r:7},
+  {t:'Sid Meier’s Civilization VI',g:'Стратегия',s:'drop',r:6},
+  {t:'Doom Eternal',g:'Экшен',s:'want',r:8}
+].map((x,i)=>({...x,id:i+1,at:i}));
+let games=store.get('pc-shelf',SAMPLE);
+let filt={q:'',g:'',s:'all',sort:'r'};
+let removed=null,toastT=0;
+
+const opts=(o,sel)=>Object.entries(o).map(([k,v])=>`<option value="${esc(k)}"${k===sel?' selected':''}>${esc(v)}</option>`).join('');
+const gOpts=Object.fromEntries(Object.keys(GENRES).map(g=>[g,g]));
+$('#genreF').innerHTML='<option value="">Все жанры</option>'+opts(gOpts);
+$('#aG').innerHTML=opts(gOpts);
+$('#aS').innerHTML=opts(STATUS,'want');
+
+function save(){store.set('pc-shelf',games)}
+
+function render(){
+  const q=filt.q.trim().toLowerCase();
+  let list=games.filter(x=>(!q||x.t.toLowerCase().includes(q))&&(!filt.g||x.g===filt.g)&&(filt.s==='all'||x.s===filt.s));
+  list.sort(filt.sort==='t'?(a,b)=>a.t.localeCompare(b.t,'ru'):filt.sort==='n'?(a,b)=>b.at-a.at:(a,b)=>b.r-a.r||a.t.localeCompare(b.t,'ru'));
+  $('#list').innerHTML=list.length?list.map(x=>`
+    <li class="cart" style="--c:${GENRES[x.g]||'#999'}" data-id="${x.id}">
+      <span class="spine"></span>
+      <div class="body">
+        <h3>${esc(x.t)}</h3>
+        <div class="meta"><span>${esc(x.g)}</span></div>
+        <div class="row">
+          <div class="rate" aria-label="Оценка">
+            <button type="button" data-a="dn" aria-label="Меньше">−</button>
+            <output>${x.r} / 10</output>
+            <button type="button" data-a="up" aria-label="Больше">+</button>
+          </div>
+          <select data-a="st" aria-label="Статус">${opts(STATUS,x.s)}</select>
+        </div>
+        <div class="row"><span></span><button class="del" type="button" data-a="del">Убрать с полки</button></div>
+      </div>
+    </li>`).join(''):`<li class="empty" style="grid-column:1/-1">${games.length?'Ничего не нашлось. Попробуй другой фильтр.':'Полка пуста. Добавь первую игру ниже.'}</li>`;
+
+  const cnt={all:games.length};for(const k in STATUS)cnt[k]=games.filter(x=>x.s===k).length;
+  $('#chips').innerHTML=[['all','Все'],...Object.entries(STATUS)].map(([k,v])=>`<button class="chip" type="button" data-s="${k}" aria-pressed="${filt.s===k}">${v} · ${cnt[k]}</button>`).join('');
+  const n=games.length;
+  $('#count').textContent=n+' '+plural(n,['игра','игры','игр']);
+  stats(cnt);
+}
+
+function plural(n,f){const a=n%10,b=n%100;return f[a===1&&b!==11?0:a>=2&&a<=4&&(b<12||b>14)?1:2]}
+
+function stats(cnt){
+  const n=games.length;
+  const avg=n?(games.reduce((s,x)=>s+x.r,0)/n).toFixed(1).replace('.',','):'—';
+  const best=n?games.reduce((a,b)=>b.r>a.r?b:a):null;
+  $('#nums').innerHTML=[
+    [n,'игр на полке'],[avg,'средняя оценка'],[cnt.done,'пройдено'],[cnt.want,'в планах']
+  ].map(([v,l])=>`<div class="num"><b>${esc(v)}</b><span>${l}</span></div>`).join('')+
+  (best?`<div class="num" style="grid-column:1/-1"><span>Лучшая по оценке</span><b style="font-size:20px;margin-top:4px">${esc(best.t)}</b></div>`:'');
+  const by=Object.keys(GENRES).map(g=>[g,games.filter(x=>x.g===g).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
+  const max=Math.max(1,...by.map(x=>x[1]));
+  $('#bars').innerHTML=by.length?by.map(([g,c])=>`<div class="bar" style="--c:${GENRES[g]}"><span>${g}</span><div class="tr"><i style="width:${c/max*100}%"></i></div><em>${c}</em></div>`).join(''):'<p style="color:#c9c6ee">Добавь игры, и здесь появится график.</p>';
+}
+
+$('#list').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-a]');if(!b)return;
+  const id=+b.closest('.cart').dataset.id,x=games.find(g=>g.id===id);if(!x)return;
+  if(b.dataset.a==='up')x.r=Math.min(10,x.r+1);
+  if(b.dataset.a==='dn')x.r=Math.max(1,x.r-1);
+  if(b.dataset.a==='del'){removed={x,i:games.indexOf(x)};games=games.filter(g=>g!==x);toast('«'+x.t+'» убрана с полки')}
+  save();render();
+});
+$('#list').addEventListener('change',e=>{
+  if(e.target.dataset.a!=='st')return;
+  const x=games.find(g=>g.id===+e.target.closest('.cart').dataset.id);
+  if(x){x.s=e.target.value;save();render()}
+});
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){filt.s=b.dataset.s;render()}});
+$('#q').addEventListener('input',e=>{filt.q=e.target.value;render()});
+$('#genreF').addEventListener('change',e=>{filt.g=e.target.value;render()});
+$('#sort').addEventListener('change',e=>{filt.sort=e.target.value;render()});
+$('#add').addEventListener('submit',e=>{
+  e.preventDefault();
+  const t=$('#aT').value.trim();if(!t)return;
+  const r=Math.min(10,Math.max(1,Math.round(+$('#aR').value||5)));
+  const id=Math.max(0,...games.map(g=>g.id))+1;
+  games.push({id,t,g:$('#aG').value,s:$('#aS').value,r,at:id+1000});
+  $('#aT').value='';save();render();
+});
+function toast(m){$('#toastMsg').textContent=m;$('#toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').hidden=true,5000)}
+$('#undo').addEventListener('click',()=>{if(removed){games.splice(removed.i,0,removed.x);removed=null;save();render()}$('#toast').hidden=true});
+render();
+
+/* ---------- аркада «Звездолов» ---------- */
+const cv=$('#cv'),cx=cv.getContext('2d');
+let W=0,H=0,dpr=1;
+const G={run:false,pause:false,score:0,lives:3,px:.5,items:[],t:0,spawn:0,speed:1};
+const keys={l:false,r:false};
+let best=store.get('pc-best',[]);
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const sky=Array.from({length:60},()=>({x:rnd(),y:rnd(),s:rnd()}));
+
+function size(){const r=cv.getBoundingClientRect();dpr=window.devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);if(!G.run)pose();draw()}
+const ro=new ResizeObserver(size);ro.observe(cv);
+
+const SHIP=['...ww...','..wppw..','..wppw..','.wwppww.','wyywwyyw','w.wwww.w','..o..o..'];
+const PAL={w:'#ffffff',p:'#ff5fa2',y:'#ffd23f',o:'#ff8a1f'};
+function sprite(m,x,y,u){m.forEach((row,j)=>[...row].forEach((c,i)=>{if(PAL[c]){cx.fillStyle=PAL[c];cx.fillRect(Math.round(x+i*u),Math.round(y+j*u),Math.ceil(u),Math.ceil(u))}}))}
+function star(x,y,r){cx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.45:r;cx.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}cx.closePath();cx.fillStyle='#ffd23f';cx.fill();cx.strokeStyle='#c99d00';cx.lineWidth=2;cx.stroke()}
+function rock(x,y,r){cx.fillStyle='#6f6a99';cx.beginPath();cx.arc(x,y,r,0,7);cx.fill();cx.fillStyle='#8f8ac0';cx.beginPath();cx.arc(x-r*.25,y-r*.25,r*.6,0,7);cx.fill();cx.fillStyle='#544f80';cx.beginPath();cx.arc(x+r*.3,y+r*.2,r*.22,0,7);cx.fill()}
+
+function pose(){G.items=[{k:'s',x:.22,y:.3},{k:'s',x:.7,y:.18},{k:'r',x:.5,y:.45},{k:'s',x:.82,y:.55}];G.px=.48}
+
+function draw(){
+  if(!W)return;
+  cx.fillStyle='#0b0a1f';cx.fillRect(0,0,W,H);
+  sky.forEach(s=>{cx.fillStyle=s.s>.7?'#ffffff':'#5b56a8';const y=(s.y*H+G.t*20*(s.s+.3))%H;cx.fillRect(s.x*W,y,s.s>.7?2:1,s.s>.7?2:1)});
+  cx.fillStyle='#221e52';cx.fillRect(0,H-10,W,10);
+  const u=Math.max(3,W/90),r=Math.max(10,W/28);
+  G.items.forEach(it=>it.k==='s'?star(it.x*W,it.y*H,r):rock(it.x*W,it.y*H,r*1.1));
+  sprite(SHIP,G.px*W-4*u,H-10-7*u-4,u);
+}
+
+function step(dt){
+  G.t+=dt;
+  const v=.75*dt;
+  if(keys.l)G.px-=v;if(keys.r)G.px+=v;
+  G.px=Math.min(.95,Math.max(.05,G.px));
+  G.speed=1+G.score/25;
+  G.spawn-=dt;
+  if(G.spawn<=0){G.items.push({k:rnd()<.3+Math.min(.25,G.score/100)?'r':'s',x:.08+rnd()*.84,y:-.05});G.spawn=Math.max(.35,.9-G.score/60)}
+  const sy=1-(10+30)/H;
+  G.items.forEach(it=>{it.y+=.32*G.speed*dt;if(!it.hit&&it.y>sy-.04&&it.y<sy+.06&&Math.abs(it.x-G.px)<.08){it.hit=true;if(it.k==='s')G.score++;else{G.lives--;flash()}}});
+  G.items=G.items.filter(it=>!it.hit&&it.y<1.1);
+  hud();
+  if(G.lives<=0)end();
+}
+let fl=0;function flash(){fl=.25}
+function hud(){$('#hScore').textContent=G.score;$('#hLives').textContent='♥'.repeat(Math.max(0,G.lives))+'♡'.repeat(3-Math.max(0,G.lives))}
+
+let last=0;
+function loop(ts){
+  if(!G.run)return;
+  const dt=Math.min(.05,(ts-(last||ts))/1000);last=ts;
+  if(!G.pause)step(dt);
+  draw();
+  if(fl>0){fl-=dt;cx.fillStyle='rgba(232,54,79,.35)';cx.fillRect(0,0,W,H)}
+  requestAnimationFrame(loop);
+}
+function start(){
+  Object.assign(G,{run:true,pause:false,score:0,lives:3,items:[],t:0,spawn:.3,px:.5});
+  $('#over').hidden=true;hud();last=0;requestAnimationFrame(loop);
+}
+function end(){
+  G.run=false;
+  best.push({s:G.score,d:new Date().toLocaleDateString('ru-RU')});
+  best.sort((a,b)=>b.s-a.s);best=best.slice(0,5);store.set('pc-best',best);
+  scores();
+  $('#overMsg').textContent='Игра окончена: '+G.score+' '+plural(G.score,['звезда','звезды','звёзд']);
+  $('#start').textContent='Ещё раз';$('#over').hidden=false;
+}
+function scores(){
+  $('#scores').innerHTML=best.length?best.map((b,i)=>`<li><b>${i+1}.</b><span>${esc(b.d)}</span><span>${b.s}</span></li>`).join(''):'<li><b>—</b><span>Пока пусто. Будь первым!</span><span></span></li>';
+}
+scores();
+
+$('#start').addEventListener('click',start);
+$('#startTop').addEventListener('click',()=>{$('#arcade').scrollIntoView();start()});
+$('#kp').addEventListener('click',()=>{if(G.run){G.pause=!G.pause;$('#overMsg').textContent='Пауза';$('#over').hidden=!G.pause;$('#start').hidden=G.pause}});
+$('#start').addEventListener('click',()=>{$('#start').hidden=false});
+const hold=(el,k)=>{
+  const on=e=>{e.preventDefault();keys[k]=true;el.classList.add('on')},off=()=>{keys[k]=false;el.classList.remove('on')};
+  el.addEventListener('pointerdown',on);['pointerup','pointerleave','pointercancel'].forEach(t=>el.addEventListener(t,off));
+};
+hold($('#kl'),'l');hold($('#kr'),'r');
+document.addEventListener('keydown',e=>{
+  if(!G.run||e.target.matches('input,select'))return;
+  if(e.key==='ArrowLeft'||e.key==='a'){keys.l=true;e.preventDefault()}
+  if(e.key==='ArrowRight'||e.key==='d'){keys.r=true;e.preventDefault()}
+  if(e.key==='p'||e.key==='Escape')$('#kp').click();
+});
+document.addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='a')keys.l=false;if(e.key==='ArrowRight'||e.key==='d')keys.r=false});
+cv.addEventListener('pointerdown',e=>{if(!G.run)return;const r=cv.getBoundingClientRect();G.px=(e.clientX-r.left)/r.width});
+cv.addEventListener('pointermove',e=>{if(!G.run||!e.buttons)return;const r=cv.getBoundingClientRect();G.px=(e.clientX-r.left)/r.width});
+}
+</script>
+</body>
+</html>
